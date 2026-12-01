@@ -7,7 +7,7 @@ workflows:
     max_build_duration: 30
     integrations:
       # Codemagic'te App Store Connect API anahtarına verdiğin ad. Farklıysa burayı değiştir.
-      app_store_connect: codemagic
+      app_store_connect: "Codemagic MyVibe"
     environment:
       ios_signing:
         distribution_type: app_store
