@@ -1,0 +1,45 @@
+# Hamam Tayfası: iPhone uygulamasını derler ve TestFlight'a yükler.
+# Depoda yalnız bu dosya ile hamam-ios.zip olmalı.
+workflows:
+  hamam-ios:
+    name: Hamam Tayfasi iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      # Codemagic'te App Store Connect API anahtarına verdiğin ad. Farklıysa burayı değiştir.
+      app_store_connect: codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.hamamtayfasi.oyun
+      xcode: "26.4"
+    scripts:
+      - name: Projeyi ac
+        script: |
+          set -e
+          rm -rf ios
+          mkdir ios
+          unzip -q hamam-ios.zip -d ios
+      - name: Xcode projesini uret
+        script: |
+          set -e
+          brew install xcodegen
+          cd ios
+          # her yuklemede yeni ve daha buyuk bir yapi numarasi
+          sed -i '' "s/__YAPI__/$(date -u +%y%m%d%H%M)/" project.yml
+          xcodegen generate
+      - name: Imzalama ayarlari
+        script: xcode-project use-profiles
+      - name: IPA olustur
+        script: |
+          xcode-project build-ipa \
+            --project "ios/HamamTayfasi.xcodeproj" \
+            --scheme "HamamTayfasi"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # ic test (kendi telefonun) icin Apple incelemesi gerekmez
+        submit_to_testflight: false
