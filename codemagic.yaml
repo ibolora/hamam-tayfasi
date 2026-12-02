@@ -1,5 +1,5 @@
 # Hamam Tayfası: iPhone uygulamasını derler ve TestFlight'a yükler.
-# Depoda yalnız bu dosya ile hamam-ios.zip olmalı.
+# Depoda bu dosya, hamam-ios.zip ve müzikler için muzik klasörü olmalı.
 workflows:
   hamam-ios:
     name: Hamam Tayfasi iOS
@@ -23,6 +23,8 @@ workflows:
       - name: Xcode projesini uret
         script: |
           set -e
+          # depodaki muzik klasoru (fon, hediye, nakarat) uygulamaya gomulur
+          python3 ios/muzik.py .
           brew install xcodegen
           cd ios
           # her yuklemede yeni ve daha buyuk bir yapi numarasi
