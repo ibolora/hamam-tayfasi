@@ -172,7 +172,7 @@ let active = 0;
 
 function session(server, env) {
   server.accept();
-  let upstream = null, owner = '', exp = 0, expTimer = 0, ping = 0, closed = false, sent = 0;
+  let upstream = null, owner = '', exp = 0, expTimer = 0, ping = 0, closed = false, sent = 0, warned = false;
   const say = o => { try { server.send(JSON.stringify(o)); } catch (e) { /* kapandı */ } };
   const end = (code, why) => {
     if (closed) return; closed = true;
@@ -181,7 +181,7 @@ function session(server, env) {
     if (upstream) { active--; try { upstream.close(1000, 'bitti'); } catch (e) { /* kapalı */ } }
     try { server.close(code, String(why || '').slice(0, 100)); } catch (e) { /* kapalı */ }
   };
-  const fail = (code, message, close = 4000) => { say({ t: 'err', code, message }); end(close, code); };
+  const fail = (code, message, close = 4000) => { console.log('kapatıldı:', code, close, message); say({ t: 'err', code, message }); end(close, code); };
   const me = { kick: () => fail('busy', 'Başka bir cihazda açıldı', 4009) };
   const authTimer = setTimeout(() => fail('server', 'Giriş zaman aşımı'), 10000);
   const watch = () => { // abonelik bitince bağlantıyı kapat (1 dk tolerans)
@@ -223,10 +223,13 @@ function session(server, env) {
       upstream.accept(); active++;
       upstream.addEventListener('message', e => {
         const text = typeof e.data === 'string' ? e.data : dec.decode(e.data);
+        // tanı: yayın hizmetinden gelen hata/uyarı benzeri ilk iletiyi bir kez yaz (izleyici verisi içermeyen kısa iletiler)
+        if (!warned && text.length < 400 && /error|fail|offline|live|limit|invalid|denied/i.test(text)) { warned = true; console.log('euler ileti:', text.slice(0, 200)); }
         for (const g of gifts(text, env.DEBUG === '1' && sent++ < 8 ? x => console.log('euler:', JSON.stringify(x).slice(0, 600)) : null)) say({ t: 'gift', data: g });
       });
-      upstream.addEventListener('close', e => { if (!closed) { active--; upstream = null; fail('offline', 'Yayın bağlantısı koptu', 4003); } });
-      upstream.addEventListener('error', () => { if (!closed) { active--; upstream = null; fail('offline', 'Yayın bağlantısı koptu', 4003); } });
+      upstream.addEventListener('close', e => { if (!closed) { console.log('euler kapandı:', e.code, String(e.reason || '').slice(0, 120)); active--; upstream = null; fail('offline', 'Yayın bağlantısı koptu', 4003); } });
+      upstream.addEventListener('error', () => { if (!closed) { console.log('euler hata'); active--; upstream = null; fail('offline', 'Yayın bağlantısı koptu', 4003); } });
+      console.log('hazır:', sub.env || '');
       say({ t: 'ready', user });
       ping = setInterval(() => say({ t: 'ping' }), 25000);
     } catch (e) { console.log('hata:', e && e.message); fail('server', 'Sunucu hatası', 4002); }
