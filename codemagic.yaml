@@ -50,7 +50,7 @@ workflows:
   # Depoda hamam-android.zip, kit ve muzik klasorleri olmali. Gercek AdMob icin reklam-android.json (bkz. android/muzik_android.py).
   hamam-android:
     name: Hamam Tayfasi Android
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     max_build_duration: 40
     environment:
       android_signing:
@@ -88,7 +88,7 @@ workflows:
   # Deneme: imza istemeden derler (kodun derlendigini denemek icin). Magazaya gidecek surum hamam-android'dir.
   hamam-android-deneme:
     name: Hamam Tayfasi Android (deneme)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     max_build_duration: 40
     scripts:
       - name: Projeyi ac
