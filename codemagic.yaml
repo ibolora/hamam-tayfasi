@@ -84,3 +84,36 @@ workflows:
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/apk/release/*.apk
+
+  # Deneme: imza istemeden derler (kodun derlendigini denemek icin). Magazaya gidecek surum hamam-android'dir.
+  hamam-android-deneme:
+    name: Hamam Tayfasi Android (deneme)
+    instance_type: linux_x2
+    max_build_duration: 40
+    scripts:
+      - name: Projeyi ac
+        script: |
+          set -e
+          rm -rf android
+          mkdir android
+          unzip -q hamam-android.zip -d android
+      - name: Muzik, karakterler ve reklam kimlikleri
+        script: |
+          set -e
+          python3 android/muzik_android.py .
+      - name: Gradle sarmalayici
+        script: |
+          set -e
+          mkdir -p /tmp/wrap
+          cd /tmp/wrap
+          touch settings.gradle
+          gradle wrapper --gradle-version 8.14.3 --no-daemon
+          cp -r gradlew gradlew.bat gradle "$CM_BUILD_DIR/android/"
+      - name: Derle
+        script: |
+          set -e
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
