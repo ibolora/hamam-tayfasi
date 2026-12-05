@@ -45,3 +45,42 @@ workflows:
         auth: integration
         # ic test (kendi telefonun) icin Apple incelemesi gerekmez
         submit_to_testflight: false
+
+  # Hamam Tayfasi Android: imzali .aab (Google Play) ve .apk (kendi telefonuna kurmak icin) uretir.
+  # Depoda hamam-android.zip, kit ve muzik klasorleri olmali. Gercek AdMob icin reklam-android.json (bkz. android/muzik_android.py).
+  hamam-android:
+    name: Hamam Tayfasi Android
+    instance_type: linux_x2
+    max_build_duration: 40
+    environment:
+      android_signing:
+        # Codemagic > Code signing identities > Android keystores'ta bu adla kayitli anahtar
+        - hamam_keystore
+    scripts:
+      - name: Projeyi ac
+        script: |
+          set -e
+          rm -rf android
+          mkdir android
+          unzip -q hamam-android.zip -d android
+      - name: Muzik, karakterler ve reklam kimlikleri
+        script: |
+          set -e
+          python3 android/muzik_android.py .
+      - name: Gradle sarmalayici
+        script: |
+          set -e
+          mkdir -p /tmp/wrap
+          cd /tmp/wrap
+          touch settings.gradle
+          gradle wrapper --gradle-version 8.14.3 --no-daemon
+          cp -r gradlew gradlew.bat gradle "$CM_BUILD_DIR/android/"
+      - name: AAB ve APK olustur
+        script: |
+          set -e
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease assembleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/apk/release/*.apk
